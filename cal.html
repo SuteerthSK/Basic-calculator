@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Advanced Calculator</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --primary: #0f766e;
+            --error: #b91c1c;
+            font-family: system-ui, sans-serif;
+        }
+
+        body {
+            display: grid;
+            place-items: center;
+            min-height: 100vh;
+            background: var(--bg);
+            margin: 0;
+            perspective: 1200px;
+            overflow: hidden;
+        }
+
+        /* 3D wrapper */
+        .scene {
+            width: 320px;
+            height: 520px;
+            transform-style: preserve-3d;
+            animation: swing 12s ease-in-out infinite;
+        }
+
+        @keyframes swing {
+
+            0%,
+            100% {
+                transform: rotateX(12deg) rotateY(-18deg) rotateZ(0deg);
+            }
+
+            50% {
+                transform: rotateX(-8deg) rotateY(14deg) rotateZ(0deg);
+            }
+        }
+
+        .calculator {
+            width: 100%;
+            height: 100%;
+            background: var(--surface);
+            border-radius: 20px;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, .25);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transform: translateZ(40px);
+            justify-content: center;
+
+        }
+
+        /* inner shadow for depth */
+        .calculator::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 20px;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, .25);
+            pointer-events: none;
+        }
+
+        .display {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 32px 20px 24px;
+            flex-shrink: 0;
+            text-align: right;
+            font-size: 2.2rem;
+            word-wrap: break-word;
+            min-height: 120px;
+            box-shadow: inset 0 -4px 8px rgba(0, 0, 0, .45);
+        }
+
+        .history {
+            color: #94a3b8;
+            font-size: 0.85rem;
+            min-height: 1.2rem;
+            margin-bottom: 6px;
+            opacity: .8;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            flex-grow: 1;
+        }
+
+        button {
+            position: relative;
+            border: none;
+            outline: none;
+            background: var(--surface);
+            margin: 0;
+            font-size: 1.15rem;
+            cursor: pointer;
+            transition: transform .12s ease, box-shadow .12s ease;
+            display: grid;
+            place-items: center;
+            user-select: none;
+            perspective: 600px;
+        }
+
+        button::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 0;
+            background: rgba(0, 0, 0, .06);
+            opacity: 0;
+            transition: opacity .2s;
+        }
+
+        button:hover::after {
+            opacity: 1;
+        }
+
+        button:active {
+            transform: translateZ(-6px);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, .35);
+        }
+
+        .operator {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .equal {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .clear {
+            color: var(--error);
+            font-weight: 600;
+        }
+
+        .span-2 {
+            grid-column: span 2;
+        }
+
+        .back {
+            background-image: url("https://i.pinimg.com/originals/0c/34/27/0c34272909ee2a4db5606a014082312b.gif");
+            background-size: cover;
+            height: auto;
+            width: 700px;
+            /*  width: 700px; */
+        }
+
+        .back {
+            background: url("https://i.pinimg.com/originals/0c/34/27/0c34272909ee2a4db5606a014082312b.gif") center/cover;
+            width: 700px;
+            /* your backdrop size              */
+            height: auto;
+            /* or a fixed height if you prefer */
+
+            /* NEW — flexbox centering */
+            display: flex;
+            justify-content: center;
+            /* horizontal centering */
+            align-items: center;
+            /* vertical   centering */
+        }
+    </style>
+</head>
+
+<body>
+    <div class="back">
+
+
+        <div class="scene">
+            <div class="calculator">
+                <div class="display" id="display">
+                    <div class="history" id="history"></div>
+                    <div id="result">0</div>
+                </div>
+                <div class="buttons">
+                    <button class="clear" data-key="Escape">AC</button>
+                    <button class="operator" data-value="(">(</button>
+                    <button class="operator" data-value=")">)</button>
+                    <button class="operator" data-value="/">÷</button>
+
+                    <button data-value="7">7</button>
+                    <button data-value="8">8</button>
+                    <button data-value="9">9</button>
+                    <button class="operator" data-value="*">×</button>
+
+                    <button data-value="4">4</button>
+                    <button data-value="5">5</button>
+                    <button data-value="6">6</button>
+                    <button class="operator" data-value="-">−</button>
+
+                    <button data-value="1">1</button>
+                    <button data-value="2">2</button>
+                    <button data-value="3">3</button>
+                    <button class="operator" data-value="+">+</button>
+
+                    <button data-value="0" class="span-2">0</button>
+                    <button data-value=".">.</button>
+                    <button class="equal" data-key="Enter">=</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const resultEl = document.getElementById("result");
+        const historyEl = document.getElementById("history");
+        const calc = document.querySelector(".calculator");
+        let expression = "";
+
+        function evaluate(exp) {
+            try {
+                return Function("return " + exp)();
+            } catch {
+                return "Error";
+            }
+        }
+
+        function render() {
+            resultEl.textContent = expression || 0;
+        }
+
+        function press(v) {
+            expression += v;
+            render();
+            pop(v);
+        }
+
+        function clearAll() {
+            expression = "";
+            historyEl.textContent = "";
+            render();
+        }
+
+        function equals() {
+            if (!expression) return;
+            const out = evaluate(expression);
+            historyEl.textContent = expression + " =";
+            expression = String(out);
+            render();
+        }
+
+        // depth press animation
+        function pop() {
+            const btn = event?.target.closest('button');
+            if (!btn) return;
+            btn.animate([{
+                    transform: 'translateZ(0px)'
+                },
+                {
+                    transform: 'translateZ(-6px)'
+                }
+            ], {
+                duration: 120,
+                direction: 'alternate'
+            });
+        }
+
+        calc.addEventListener("click", e => {
+            if (e.target.tagName !== "BUTTON") return;
+            const b = e.target;
+            if (b.classList.contains("clear")) clearAll();
+            else if (b.classList.contains("equal")) equals();
+            else press(b.dataset.value);
+        });
+
+        window.addEventListener("keydown", e => {
+            if (e.key == "Enter") equals();
+            else if (e.key == "Escape") clearAll();
+            else if (/^[0-9+\-*/().]$/.test(e.key)) press(e.key);
+        });
+    </script>
+</body>
+
+</html>
